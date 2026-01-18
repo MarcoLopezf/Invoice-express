@@ -19,7 +19,8 @@ describe('Auth Middleware', () => {
     });
 
     it('should call next if token is valid', () => {
-        req.headers = { authorization: 'Bearer SUPER_SECRET_TOKEN_123' };
+        process.env.API_TOKEN = 'TEST_TOKEN';
+        req.headers = { authorization: 'Bearer TEST_TOKEN' };
         authMiddleware(req as Request, res as Response, next);
         expect(next).toHaveBeenCalled();
     });

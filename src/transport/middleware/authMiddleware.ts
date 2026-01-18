@@ -9,8 +9,15 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
     }
 
     const token = authHeader.split(' ')[1];
+    const apiToken = process.env.API_TOKEN;
 
-    if (token !== 'SUPER_SECRET_TOKEN_123') {
+    if (!apiToken) {
+        console.error('API_TOKEN is not defined');
+        res.status(500).json({ error: 'Internal Server Error' });
+        return;
+    }
+
+    if (token !== apiToken) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
     }

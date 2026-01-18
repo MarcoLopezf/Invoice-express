@@ -18,7 +18,7 @@ describe('Invoices API', () => {
         it('should create a new invoice in BORRADOR state', async () => {
             const response = await request(app)
                 .post('/api/v1/invoices')
-                .set('Authorization', 'Bearer SUPER_SECRET_TOKEN_123')
+                .set('Authorization', `Bearer ${process.env.API_TOKEN}`)
                 .send(invoiceData);
 
             expect(response.status).toBe(201);
@@ -32,7 +32,7 @@ describe('Invoices API', () => {
         it('should return 400 for missing required fields', async () => {
             const response = await request(app)
                 .post('/api/v1/invoices')
-                .set('Authorization', 'Bearer SUPER_SECRET_TOKEN_123')
+                .set('Authorization', `Bearer ${process.env.API_TOKEN}`)
                 .send({ cif_cliente: 'B12345678' });
 
             expect(response.status).toBe(400);
@@ -74,7 +74,7 @@ describe('Invoices API', () => {
             const updatedData = { ...invoiceData, base_imponible: 150.00 };
             const response = await request(app)
                 .put(`/api/v1/invoices/${createdInvoiceId}`)
-                .set('Authorization', 'Bearer SUPER_SECRET_TOKEN_123')
+                .set('Authorization', `Bearer ${process.env.API_TOKEN}`)
                 .send(updatedData);
 
             expect(response.status).toBe(200);
@@ -86,7 +86,7 @@ describe('Invoices API', () => {
         it('should publish a draft invoice and assign a number', async () => {
             const response = await request(app)
                 .patch(`/api/v1/invoices/${createdInvoiceId}/status`)
-                .set('Authorization', 'Bearer SUPER_SECRET_TOKEN_123')
+                .set('Authorization', `Bearer ${process.env.API_TOKEN}`)
                 .send({ estado: 'DEFINITIVO' });
 
             expect(response.status).toBe(200);
@@ -97,7 +97,7 @@ describe('Invoices API', () => {
         it('should not allow updating a definitive invoice', async () => {
             const response = await request(app)
                 .put(`/api/v1/invoices/${createdInvoiceId}`)
-                .set('Authorization', 'Bearer SUPER_SECRET_TOKEN_123')
+                .set('Authorization', `Bearer ${process.env.API_TOKEN}`)
                 .send({ base_imponible: 200.00 });
 
             expect(response.status).toBe(409);
@@ -117,7 +117,7 @@ describe('Invoices API', () => {
             // Create another draft invoice
             const res = await request(app)
                 .post('/api/v1/invoices')
-                .set('Authorization', 'Bearer SUPER_SECRET_TOKEN_123')
+                .set('Authorization', `Bearer ${process.env.API_TOKEN}`)
                 .send(invoiceData);
 
             const draftId = res.body.id;
