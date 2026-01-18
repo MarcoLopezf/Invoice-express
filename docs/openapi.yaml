@@ -1,0 +1,267 @@
+openapi: 3.0.0
+info:
+  title: Invoice Express API
+  version: 1.0.0
+  description: API for managing invoices with draft/final status and sequential numbering.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /api/v1/invoices:
+    post:
+      summary: Create a new invoice
+      description: Creates a new invoice in BORRADOR (Draft) state.
+      operationId: createInvoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvoiceInput'
+      responses:
+        '201':
+          description: Invoice created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '400':
+          description: Invalid input
+
+  /api/v1/invoices:
+    get:
+      summary: List all invoices
+      description: Retrieves a list of all invoices.
+      operationId: listInvoices
+      responses:
+        '200':
+          description: A list of invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+
+  /api/v1/invoices/{id}:
+    get:
+      summary: Get invoice details
+      description: Retrieves details of a specific invoice by ID.
+      operationId: getInvoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Invoice details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Invoice not found
+
+    put:
+      summary: Update invoice
+      description: Updates an existing invoice. Only allowed if state is BORRADOR.
+      operationId: updateInvoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInvoiceInput'
+      responses:
+        '200':
+          description: Invoice updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Invoice not found
+        '409':
+          description: Conflict - Cannot update invoice in DEFINITIVE state
+
+    delete:
+      summary: Delete invoice
+      description: Deletes an invoice. Only allowed if state is BORRADOR.
+      operationId: deleteInvoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Invoice deleted successfully
+        '404':
+          description: Invoice not found
+        '409':
+          description: Conflict - Cannot delete invoice in DEFINITIVE state
+
+  /api/v1/invoices/{id}/status:
+    patch:
+      summary: Publish invoice
+      description: Changes invoice state from BORRADOR to DEFINITIVE and assigns sequential number.
+      operationId: publishInvoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStatusInput'
+      responses:
+        '200':
+          description: Invoice published successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Invoice not found
+        '409':
+          description: Conflict - Invoice already DEFINITIVE or other error
+
+components:
+  schemas:
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier
+        cif_cliente:
+          type: string
+          description: Client Tax ID
+        razon_social_cliente:
+          type: string
+          description: Client Business Name
+        direccion_fiscal_cliente:
+          type: string
+          description: Client Fiscal Address
+        base_imponible:
+          type: number
+          format: double
+          minimum: 0
+          description: Taxable base amount
+        iva:
+          type: number
+          format: double
+          minimum: 0
+          description: VAT amount
+        total:
+          type: number
+          format: double
+          description: Total amount (base + iva)
+        estado:
+          type: string
+          enum: [BORRADOR, DEFINITIVO]
+          description: Invoice status
+        numero_factura:
+          type: string
+          nullable: true
+          description: formatted sequential number (e.g. BT001). Only for DEFINITIVE.
+        prefijo:
+          type: string
+          description: Series prefix (e.g. BT)
+        secuencia:
+          type: integer
+          nullable: true
+          description: Internal sequence number. Only for DEFINITIVE.
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+      required:
+        - id
+        - cif_cliente
+        - razon_social_cliente
+        - direccion_fiscal_cliente
+        - base_imponible
+        - iva
+        - total
+        - estado
+        - prefijo
+        - created_at
+        - updated_at
+
+    CreateInvoiceInput:
+      type: object
+      properties:
+        cif_cliente:
+          type: string
+        razon_social_cliente:
+          type: string
+        direccion_fiscal_cliente:
+          type: string
+        base_imponible:
+          type: number
+          format: double
+          minimum: 0
+        iva:
+          type: number
+          format: double
+          minimum: 0
+        prefijo:
+          type: string
+          default: BT
+      required:
+        - cif_cliente
+        - razon_social_cliente
+        - direccion_fiscal_cliente
+        - base_imponible
+        - iva
+
+    UpdateInvoiceInput:
+      type: object
+      properties:
+        cif_cliente:
+          type: string
+        razon_social_cliente:
+          type: string
+        direccion_fiscal_cliente:
+          type: string
+        base_imponible:
+          type: number
+          format: double
+          minimum: 0
+        iva:
+          type: number
+          format: double
+          minimum: 0
+      description: All fields are optional update fields.
+
+    UpdateStatusInput:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum: [DEFINITIVO]
+      required:
+        - estado
